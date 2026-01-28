@@ -1,13 +1,17 @@
 import express from "express";
+import crypto from "crypto";
 import cors from "cors";
-import { store } from "./store.js";
 
 const app = express();
+
 app.use(cors());
 app.use(express.json());
-
-app.get("/health", (_req, res) => {
-  res.json({ status: "ok" });
+app.get("/health", (req, res) => {
+  res.json({
+    status: "ok",
+    uptime: process.uptime(),
+    timestamp: Date.now(),
+  });
 });
 
 app.post("/events/draft", (req, res) => {
@@ -17,26 +21,35 @@ app.post("/events/draft", (req, res) => {
     return res.status(400).json({ error: "Phone number required" });
   }
 
-  store.drafts[event.phone] = {
+  const draft = {
     ...event,
     updatedAt: Date.now(),
   };
-
-  res.json({ success: true, event: store.drafts[event.phone] });
+  console.log("Draft saved : ", draft);
+  
+  res.json({
+    success: true,
+    event: draft,
+  });
 });
-
 
 app.post("/events/publish", (req, res) => {
   const event = req.body;
 
   const id = crypto.randomUUID();
-  store.published[id] = {
+
+  const publishedEvent = {
     id,
     ...event,
     publishedAt: Date.now(),
   };
 
-  res.json({ success: true, id });
+  console.log("Published event:", publishedEvent);
+
+  res.json({
+    success: true,
+    id,
+  });
 });
 
 app.listen(4000, () => {
